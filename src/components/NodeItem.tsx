@@ -19,6 +19,15 @@ export default defineComponent({
     let moved = false
     let dragging = false
     let pendingClick: ReturnType<typeof setTimeout> | null = null
+    let longPress: ReturnType<typeof setTimeout> | null = null
+    let lpFired = false
+
+    function clearLongPress() {
+      if (longPress) {
+        clearTimeout(longPress)
+        longPress = null
+      }
+    }
 
     function onPointerdown(e: PointerEvent) {
       if (e.button === 2) return // right button -> context menu
@@ -28,7 +37,20 @@ export default defineComponent({
       startNX = props.node.x
       startNY = props.node.y
       moved = false
+      lpFired = false
       ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+      // touch/pen has no right-click — long-press opens the context menu
+      if (e.pointerType !== 'mouse') {
+        const px = e.clientX
+        const py = e.clientY
+        clearLongPress()
+        longPress = setTimeout(() => {
+          longPress = null
+          if (moved || dragging) return
+          lpFired = true
+          g.openCtxMenu(props.node.id, px, py)
+        }, 480)
+      }
     }
 
     function onPointermove(e: PointerEvent) {
@@ -38,6 +60,7 @@ export default defineComponent({
       if (!dragging && Math.abs(dx) + Math.abs(dy) > 5) {
         moved = true
         dragging = true
+        clearLongPress()
       }
       if (dragging) {
         const nx = startNX + dx / g.view.k
@@ -51,6 +74,7 @@ export default defineComponent({
     }
 
     function onPointerup(e: PointerEvent) {
+      clearLongPress()
       try {
         ;(e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId)
       } catch {
@@ -58,6 +82,12 @@ export default defineComponent({
       }
       downX = 0
       downY = 0
+      if (lpFired) {
+        // long-press already opened the menu — don't also select/expand
+        lpFired = false
+        dragging = false
+        return
+      }
       if (dragging) {
         dragging = false
         if (props.node.level !== 0) {
@@ -79,6 +109,15 @@ export default defineComponent({
           g.toggleSelect(props.node)
         }, 240)
       }
+    }
+
+    function onPointercancel() {
+      clearLongPress()
+      downX = 0
+      downY = 0
+      moved = false
+      dragging = false
+      lpFired = false
     }
 
     function onContextmenu(e: MouseEvent) {
@@ -112,6 +151,7 @@ export default defineComponent({
           onPointerdown={onPointerdown}
           onPointermove={onPointermove}
           onPointerup={onPointerup}
+          onPointercancel={onPointercancel}
           onContextmenu={onContextmenu}
         >
           <div class="zh" style={{ fontSize: fs + 'px' }}>

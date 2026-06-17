@@ -103,6 +103,9 @@ body {
   overflow: hidden;
   will-change: transform;
   touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .node.show {
   transform: translate(-50%, -50%) scale(1);
@@ -1310,4 +1313,86 @@ body {
   font-weight: 500;
   opacity: 0.65;
   font-style: italic;
+}
+
+/* ============================================================ */
+/*  mobile / touch layout                                       */
+/* ============================================================ */
+@media (max-width: 640px) {
+  /* zoom + settings controls: move off the bottom (input lives there) */
+  .zoom-ctl {
+    top: calc(10px + env(safe-area-inset-top));
+    left: calc(10px + env(safe-area-inset-left));
+    bottom: auto;
+  }
+
+  /* history: top-right, narrower, capped height (collapsed by default in JS) */
+  .hist-panel {
+    top: calc(10px + env(safe-area-inset-top));
+    right: calc(10px + env(safe-area-inset-right));
+    width: 210px;
+    max-width: 62vw;
+    max-height: 56dvh;
+  }
+
+  /* creative-combo card becomes a bottom sheet above the input bar */
+  .combo-panel {
+    top: auto;
+    left: 10px;
+    right: 10px;
+    width: auto;
+    bottom: calc(94px + env(safe-area-inset-bottom));
+  }
+  .combo-chips {
+    max-height: 96px;
+    overflow-y: auto;
+  }
+
+  /* input bar: nearly full width, lifted above the home indicator */
+  .input-wrap {
+    width: 94vw;
+  }
+  .input-wrap.docked {
+    top: calc(100% - 16px - env(safe-area-inset-bottom));
+  }
+  .input-wrap:not(.docked) {
+    width: min(640px, 94vw);
+  }
+
+  /* result drawer + settings: use dynamic viewport height, allow scroll */
+  .drawer {
+    width: min(440px, 100vw);
+    height: 100dvh;
+  }
+  .modal-card {
+    max-height: 88dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .modal-mask {
+    padding: 16px;
+  }
+
+  /* larger tap targets for capsule buttons */
+  .cap-btn,
+  .cap-plus {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+/* coarse pointers (most touch devices): give controls comfortable hit areas */
+@media (pointer: coarse) {
+  .zc-btn {
+    width: 42px;
+    height: 42px;
+  }
+  .hist-item {
+    padding-top: 11px;
+    padding-bottom: 11px;
+  }
+  .ctx-item {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
 }

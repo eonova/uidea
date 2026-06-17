@@ -6,7 +6,10 @@ export default defineComponent({
   name: 'HistoryPanel',
   setup() {
     const g = useIdeaGraph()
-    const collapsed = ref(false)
+    // collapse by default on small screens to free up canvas space
+    const collapsed = ref(
+      typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches,
+    )
 
     return () => (
       <div class={['hist-panel', collapsed.value ? 'collapsed' : '']}>
