@@ -2,6 +2,22 @@ import type { AppConfig, AssocWord, IdeaResult, NameResult } from '../types'
 
 type ChatMessage = { role: 'system' | 'user' | 'assistant'; content: string }
 
+function isAnthropic(cfg: AppConfig): boolean {
+  return cfg.provider === 'anthropic' || /api\.anthropic\.com/.test(cfg.base)
+}
+
+async function readError(res: Response): Promise<string> {
+  let msg = `${res.status} ${res.statusText}`
+  try {
+    const e = await res.json()
+    // OpenAI-compatible: { error: { message } }；Anthropic: { error: { message } }
+    if (e?.error?.message) msg = e.error.message
+  } catch {
+    /* ignore */
+  }
+  return msg
+}
+
 async function dsChat(
   cfg: AppConfig,
   messages: ChatMessage[],
@@ -9,7 +25,45 @@ async function dsChat(
 ): Promise<string> {
   const { json = true, temp = 1.0 } = opts
   if (!cfg.key) throw new Error('未配置 API Key')
-  const url = cfg.base.replace(/\/+$/, '') + '/chat/completions'
+  const base = cfg.base.replace(/\/+$/, '')
+
+  // Anthropic 原生 Messages 协议（与 OpenAI /chat/completions 不兼容）
+  if (isAnthropic(cfg)) {
+    const system = messages
+      .filter((m) => m.role === 'system')
+      .map((m) => m.content)
+      .join('\n\n')
+    const msgs = messages
+      .filter((m) => m.role !== 'system')
+      .map((m) => ({ role: m.role, content: m.content }))
+    const res = await fetch(base + '/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': cfg.key,
+        'anthropic-version': '2023-06-01',
+        // 允许浏览器直连（否则会被 CORS 拦截）
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: cfg.model,
+        max_tokens: 2048,
+        ...(system ? { system } : {}),
+        messages: msgs,
+      }),
+    })
+    if (!res.ok) throw new Error(await readError(res))
+    const data = await res.json()
+    const blocks = data?.content
+    return Array.isArray(blocks)
+      ? blocks
+          .filter((b: { type?: string }) => b?.type === 'text')
+          .map((b: { text?: string }) => b.text ?? '')
+          .join('')
+      : ''
+  }
+
+  // OpenAI 兼容 /chat/completions
   const body: Record<string, unknown> = {
     model: cfg.model,
     messages,
@@ -17,7 +71,7 @@ async function dsChat(
   }
   if (json) body.response_format = { type: 'json_object' }
 
-  const res = await fetch(url, {
+  const res = await fetch(base + '/chat/completions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -26,16 +80,7 @@ async function dsChat(
     body: JSON.stringify(body),
   })
 
-  if (!res.ok) {
-    let msg = `${res.status} ${res.statusText}`
-    try {
-      const e = await res.json()
-      if (e?.error?.message) msg = e.error.message
-    } catch {
-      /* ignore */
-    }
-    throw new Error(msg)
-  }
+  if (!res.ok) throw new Error(await readError(res))
 
   const data = await res.json()
   return (data?.choices?.[0]?.message?.content as string) || ''

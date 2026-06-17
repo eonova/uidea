@@ -1,10 +1,11 @@
 /**
- * 服务商目录。这些服务都兼容 OpenAI 的 `/chat/completions` 协议
- * （Bearer 认证 + 可选 response_format: json_object），因此可共用
- * 同一套 api/deepseek.ts 调用逻辑。
+ * 服务商目录。多数服务兼容 OpenAI 的 `/chat/completions` 协议
+ * （Bearer 认证 + 可选 response_format: json_object），共用同一套
+ * api/deepseek.ts 调用逻辑。
  *
- * 注意：Anthropic 原生接口（/v1/messages，x-api-key）并不兼容该协议，
- * 故不作为预设；如需 Claude 可通过 OpenRouter 的 anthropic/claude-* 调用。
+ * 例外：Anthropic 原生接口（/v1/messages，x-api-key）不兼容该协议，
+ * 由 api/deepseek.ts 中的 isAnthropic 分支单独处理；如偏好 Bearer 语义，
+ * 也可用 OpenRouter 的 anthropic/claude-* 调用。
  */
 
 export interface ModelOption {
@@ -91,6 +92,17 @@ export const PROVIDERS: Provider[] = [
       { value: 'deepseek-ai/DeepSeek-V3', label: 'DeepSeek-V3' },
       { value: 'deepseek-ai/DeepSeek-R1', label: 'DeepSeek-R1（推理）' },
       { value: 'Qwen/Qwen2.5-72B-Instruct', label: 'Qwen2.5-72B' },
+    ],
+  },
+  {
+    id: 'anthropic',
+    label: 'Anthropic · Claude',
+    base: 'https://api.anthropic.com/v1',
+    keyUrl: 'console.anthropic.com',
+    models: [
+      { value: 'claude-sonnet-4-6', label: 'claude-sonnet-4-6（推荐 · 均衡）' },
+      { value: 'claude-opus-4-8', label: 'claude-opus-4-8（最强）' },
+      { value: 'claude-haiku-4-5', label: 'claude-haiku-4-5（最快）' },
     ],
   },
   {

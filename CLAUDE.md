@@ -65,22 +65,30 @@ world coordinates.
 
 ### Model API layer
 `src/api/deepseek.ts` is the only place that talks to the network (the filename is historical — it
-is provider-agnostic). `dsChat()` POSTs to `{base}/chat/completions` with `Authorization: Bearer
-{key}` and (by default) `response_format: { type: 'json_object' }` — the **OpenAI-compatible chat
-protocol**. The four exported helpers — `fetchAssociations`, `fetchTranslation`, `fetchIdeas`,
-`fetchNaming` — each carry their own Chinese system prompt that pins a strict JSON output shape and
-a temperature. `parseJSON()` tolerates stray text by extracting the first `{...}` block. Prompts and
-expected JSON keys (`words`, `en`, `ideas`, `names`) are tightly coupled to the parsing in the same
-file — change them together.
+is provider-agnostic). `dsChat()` has **two protocol branches**:
+- **OpenAI-compatible** (default): POSTs to `{base}/chat/completions` with `Authorization: Bearer
+  {key}` and (by default) `response_format: { type: 'json_object' }`.
+- **Anthropic native** (`isAnthropic(cfg)` — provider `anthropic` or an `api.anthropic.com` base):
+  POSTs to `{base}/messages` with `x-api-key`, `anthropic-version`, and
+  `anthropic-dangerous-direct-browser-access: true` (needed for browser-direct CORS). The `system`
+  role is split out into the top-level `system` field, `max_tokens` is required, `temperature` is
+  omitted (Opus 4.x rejects it; Anthropic's range is also only 0–1), and the reply is read from the
+  `content[]` text blocks rather than `choices[]`. No JSON mode — it relies on the prompt + `parseJSON`.
+
+The four exported helpers — `fetchAssociations`, `fetchTranslation`, `fetchIdeas`, `fetchNaming` —
+each carry their own Chinese system prompt that pins a strict JSON output shape and a temperature.
+`parseJSON()` tolerates stray text by extracting the first `{...}` block. Prompts and expected JSON
+keys (`words`, `en`, `ideas`, `names`) are tightly coupled to the parsing in the same file — change
+them together.
 
 ### Provider catalog (`src/providers.ts`)
 `PROVIDERS` lists the selectable services (DeepSeek, OpenAI, Moonshot/Kimi, Zhipu GLM, Qwen,
-SiliconFlow, OpenRouter, plus a free-form **Custom**) — each with a `base`, a `models[]` list, and a
-key-help URL. **Every preset must speak the same OpenAI `/chat/completions` shape** that `dsChat()`
-uses; that's the bar for adding one. Anthropic's native API (`/v1/messages`, `x-api-key`) is
-deliberately *not* a preset because it isn't wire-compatible — Claude is reachable via the
-OpenRouter preset (`anthropic/claude-*`) instead. `SettingsModal` drives provider→model→base
-selection; picking a provider auto-fills its base and first model.
+SiliconFlow, **Anthropic/Claude**, OpenRouter, plus a free-form **Custom**) — each with a `base`, a
+`models[]` list, and a key-help URL. Most presets speak the OpenAI `/chat/completions` shape;
+Anthropic is the one exception, handled by the native branch in `dsChat()` above (Claude is also
+reachable via the OpenRouter preset's `anthropic/claude-*` if you prefer Bearer/OpenAI semantics).
+`SettingsModal` drives provider→model→base selection; picking a provider auto-fills its base and
+first model.
 
 Config (`provider` / `key` / `model` / `base`) lives in `localStorage` under the `ib_*` keys and is
 loaded into the reactive `config` at module init; `ib_keys` holds a per-provider key map so
