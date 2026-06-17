@@ -38,6 +38,7 @@ export interface AppConfig {
   key: string
   model: string
   base: string
+  provider: string
 }
 
 export interface AssocWord {
