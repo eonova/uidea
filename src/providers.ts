@@ -94,6 +94,17 @@ export const PROVIDERS: Provider[] = [
     ],
   },
   {
+    id: 'anthropic',
+    label: 'Anthropic · Claude',
+    base: 'https://api.anthropic.com/v1',
+    keyUrl: 'console.anthropic.com',
+    models: [
+      { value: 'claude-sonnet-4-6', label: 'claude-sonnet-4-6（推荐 · 均衡）' },
+      { value: 'claude-opus-4-8', label: 'claude-opus-4-8（最强）' },
+      { value: 'claude-haiku-4-5', label: 'claude-haiku-4-5（最快）' },
+    ],
+  },
+  {
     id: 'openrouter',
     label: 'OpenRouter（聚合）',
     base: 'https://openrouter.ai/api/v1',
