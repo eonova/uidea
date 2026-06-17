@@ -87,6 +87,32 @@ function showToast(msg: string) {
 
 const settingsOpen = ref(false)
 
+/* ------------------------------------------------------------------ */
+/*  theme (day / night)                                                */
+/* ------------------------------------------------------------------ */
+type Theme = 'light' | 'dark'
+function initialTheme(): Theme {
+  const saved = localStorage.getItem('ib_theme')
+  if (saved === 'light' || saved === 'dark') return saved
+  return typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light'
+}
+const theme = ref<Theme>(initialTheme())
+function applyTheme() {
+  if (typeof document !== 'undefined') document.documentElement.dataset.theme = theme.value
+}
+applyTheme()
+function setTheme(t: Theme) {
+  theme.value = t
+  localStorage.setItem('ib_theme', t)
+  applyTheme()
+}
+function toggleTheme() {
+  setTheme(theme.value === 'dark' ? 'light' : 'dark')
+}
+
 const ctxMenu = reactive({ open: false, x: 0, y: 0, nodeId: -1 })
 function openCtxMenu(nodeId: number, x: number, y: number) {
   ctxMenu.open = true
@@ -505,6 +531,8 @@ export function useIdeaGraph() {
     spacing,
     toast,
     settingsOpen,
+    theme,
+    toggleTheme,
     ctxMenu,
     drawer,
     genLoading,

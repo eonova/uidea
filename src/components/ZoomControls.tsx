@@ -54,6 +54,13 @@ export default defineComponent({
 
         <div class="zc-sep" />
 
+        <button
+          class="zc-btn"
+          title={g.theme.value === 'dark' ? '切换到日间' : '切换到夜间'}
+          onClick={() => g.toggleTheme()}
+        >
+          <Icon icon={g.theme.value === 'dark' ? 'lucide:sun' : 'lucide:moon'} />
+        </button>
         <button class="zc-btn" title="设置" onClick={() => (g.settingsOpen.value = true)}>
           <Icon icon="lucide:settings" />
         </button>
