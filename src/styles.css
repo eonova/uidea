@@ -103,6 +103,9 @@ body {
   overflow: hidden;
   will-change: transform;
   touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .node.show {
   transform: translate(-50%, -50%) scale(1);
@@ -1166,21 +1169,41 @@ body {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230a0a0a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
   background-repeat: no-repeat;
   background-position: right 14px center;
-  padding-right: 40px;
+  background-size: 16px 16px;
+  padding-right: 42px;
   cursor: pointer;
-  font-weight: 500;
-  transition: border-color 0.18s, box-shadow 0.18s;
+  font-weight: 600;
+  color: var(--ink);
+  background-color: rgba(255, 255, 255, 0.78);
+  transition: border-color 0.18s, box-shadow 0.18s, background-color 0.18s;
 }
 .modal-card select:hover {
-  border-color: rgba(10, 10, 10, 0.3);
+  border-color: rgba(10, 10, 10, 0.32);
+  background-color: #fff;
 }
 .modal-card select:focus {
   border-color: var(--accent-deep);
-  box-shadow: 0 0 0 3px rgba(255, 204, 0, 0.25);
+  background-color: #fff;
+  box-shadow: 0 0 0 3px rgba(255, 204, 0, 0.3);
+}
+.modal-card select:focus {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23f5b800' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
 }
 .modal-card select option {
   font-size: 14px;
-  padding: 8px;
+  font-weight: 500;
+  padding: 10px 8px;
+  color: var(--ink);
+  background: #fff;
+}
+.modal-card select option:checked {
+  background: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+}
+/* a custom-value text input stacked right under a select */
+.modal-card select + input {
+  margin-top: 8px;
 }
 
 /* center generation loading modal */
@@ -1290,4 +1313,86 @@ body {
   font-weight: 500;
   opacity: 0.65;
   font-style: italic;
+}
+
+/* ============================================================ */
+/*  mobile / touch layout                                       */
+/* ============================================================ */
+@media (max-width: 640px) {
+  /* zoom + settings controls: move off the bottom (input lives there) */
+  .zoom-ctl {
+    top: calc(10px + env(safe-area-inset-top));
+    left: calc(10px + env(safe-area-inset-left));
+    bottom: auto;
+  }
+
+  /* history: top-right, narrower, capped height (collapsed by default in JS) */
+  .hist-panel {
+    top: calc(10px + env(safe-area-inset-top));
+    right: calc(10px + env(safe-area-inset-right));
+    width: 210px;
+    max-width: 62vw;
+    max-height: 56dvh;
+  }
+
+  /* creative-combo card becomes a bottom sheet above the input bar */
+  .combo-panel {
+    top: auto;
+    left: 10px;
+    right: 10px;
+    width: auto;
+    bottom: calc(94px + env(safe-area-inset-bottom));
+  }
+  .combo-chips {
+    max-height: 96px;
+    overflow-y: auto;
+  }
+
+  /* input bar: nearly full width, lifted above the home indicator */
+  .input-wrap {
+    width: 94vw;
+  }
+  .input-wrap.docked {
+    top: calc(100% - 16px - env(safe-area-inset-bottom));
+  }
+  .input-wrap:not(.docked) {
+    width: min(640px, 94vw);
+  }
+
+  /* result drawer + settings: use dynamic viewport height, allow scroll */
+  .drawer {
+    width: min(440px, 100vw);
+    height: 100dvh;
+  }
+  .modal-card {
+    max-height: 88dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .modal-mask {
+    padding: 16px;
+  }
+
+  /* larger tap targets for capsule buttons */
+  .cap-btn,
+  .cap-plus {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+/* coarse pointers (most touch devices): give controls comfortable hit areas */
+@media (pointer: coarse) {
+  .zc-btn {
+    width: 42px;
+    height: 42px;
+  }
+  .hist-item {
+    padding-top: 11px;
+    padding-bottom: 11px;
+  }
+  .ctx-item {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
 }

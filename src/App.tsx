@@ -18,7 +18,7 @@ export default defineComponent({
 
     onMounted(() => {
       if (!g.config.key) {
-        setTimeout(() => g.showToast('点击左下角 ⚙ 填写 DeepSeek API Key'), 700)
+        setTimeout(() => g.showToast('点击左下角 ⚙ 选择模型并填写 API Key'), 700)
       }
     })
 

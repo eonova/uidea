@@ -6,24 +6,50 @@ import {
   fetchNaming,
   fetchTranslation,
 } from '../api/deepseek'
+import { DEFAULT_PROVIDER, providerByBase } from '../providers'
 
 /* ------------------------------------------------------------------ */
 /*  persistent config                                                  */
 /* ------------------------------------------------------------------ */
-const LS = { key: 'ib_key', model: 'ib_model', base: 'ib_base' } as const
+const LS = {
+  key: 'ib_key',
+  model: 'ib_model',
+  base: 'ib_base',
+  provider: 'ib_provider',
+  keys: 'ib_keys',
+} as const
+
+/** 每个服务商各自保存一份 Key，切换时无需重填 */
+function loadKeys(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(LS.keys) || '{}')
+  } catch {
+    return {}
+  }
+}
+const keys = reactive<Record<string, string>>(loadKeys())
+
+/** 推断初始服务商：优先已存的 provider，其次按 base 反推，最后用默认值 */
+const savedBase = localStorage.getItem(LS.base) || DEFAULT_PROVIDER.base
+const initialProvider =
+  localStorage.getItem(LS.provider) || providerByBase(savedBase)?.id || DEFAULT_PROVIDER.id
 
 const config = reactive<AppConfig>({
-  key: localStorage.getItem(LS.key) || '',
-  model: localStorage.getItem(LS.model) || 'deepseek-chat',
-  base: localStorage.getItem(LS.base) || 'https://api.deepseek.com',
+  provider: initialProvider,
+  key: keys[initialProvider] ?? localStorage.getItem(LS.key) ?? '',
+  model: localStorage.getItem(LS.model) || DEFAULT_PROVIDER.models[0].value,
+  base: savedBase,
 })
 
 function saveConfig(next: Partial<AppConfig>) {
   Object.assign(config, next)
-  if (!config.base) config.base = 'https://api.deepseek.com'
+  if (!config.base) config.base = DEFAULT_PROVIDER.base
+  keys[config.provider] = config.key
+  localStorage.setItem(LS.provider, config.provider)
   localStorage.setItem(LS.key, config.key)
   localStorage.setItem(LS.model, config.model)
   localStorage.setItem(LS.base, config.base)
+  localStorage.setItem(LS.keys, JSON.stringify(keys))
 }
 
 /* ------------------------------------------------------------------ */
@@ -318,7 +344,7 @@ async function expandNode(node: IdeaNode) {
   if (node.loading) return
   if (!config.key) {
     settingsOpen.value = true
-    showToast('请先填写 DeepSeek API Key')
+    showToast('请先填写 API Key')
     return
   }
   node.loading = true
@@ -410,7 +436,7 @@ async function generate(mode: GenMode) {
   }
   if (!config.key) {
     settingsOpen.value = true
-    showToast('请先填写 DeepSeek API Key')
+    showToast('请先填写 API Key')
     return
   }
   drawer.open = false
@@ -472,6 +498,7 @@ export function useIdeaGraph() {
     view,
     started,
     config,
+    keys,
     selectedNodes,
     expanding,
     zoomPct,

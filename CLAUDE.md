@@ -63,18 +63,29 @@ by `view` as `translate(view.x, view.y) scale(view.k)`. Panning/zoom mutate `vie
 `viewportCenterWorld()` and the wheel/zoom math convert between spaces. New nodes are positioned in
 world coordinates.
 
-### DeepSeek API layer
-`src/api/deepseek.ts` is the only place that talks to the network. `dsChat()` POSTs to
-`{base}/chat/completions` with `Authorization: Bearer {key}` and (by default)
-`response_format: { type: 'json_object' }`. The four exported helpers — `fetchAssociations`,
-`fetchTranslation`, `fetchIdeas`, `fetchNaming` — each carry their own Chinese system prompt that
-pins a strict JSON output shape and a temperature. `parseJSON()` tolerates stray text by extracting
-the first `{...}` block. Prompts and expected JSON keys (`words`, `en`, `ideas`, `names`) are
-tightly coupled to the parsing in the same file — change them together.
+### Model API layer
+`src/api/deepseek.ts` is the only place that talks to the network (the filename is historical — it
+is provider-agnostic). `dsChat()` POSTs to `{base}/chat/completions` with `Authorization: Bearer
+{key}` and (by default) `response_format: { type: 'json_object' }` — the **OpenAI-compatible chat
+protocol**. The four exported helpers — `fetchAssociations`, `fetchTranslation`, `fetchIdeas`,
+`fetchNaming` — each carry their own Chinese system prompt that pins a strict JSON output shape and
+a temperature. `parseJSON()` tolerates stray text by extracting the first `{...}` block. Prompts and
+expected JSON keys (`words`, `en`, `ideas`, `names`) are tightly coupled to the parsing in the same
+file — change them together.
 
-Config (`key` / `model` / `base`) lives in `localStorage` under the `ib_*` keys and is loaded into
-the reactive `config` at module init. Because calls are browser-direct, CORS failures are expected
-in some deployments; the base URL is user-overridable to allow a proxy.
+### Provider catalog (`src/providers.ts`)
+`PROVIDERS` lists the selectable services (DeepSeek, OpenAI, Moonshot/Kimi, Zhipu GLM, Qwen,
+SiliconFlow, OpenRouter, plus a free-form **Custom**) — each with a `base`, a `models[]` list, and a
+key-help URL. **Every preset must speak the same OpenAI `/chat/completions` shape** that `dsChat()`
+uses; that's the bar for adding one. Anthropic's native API (`/v1/messages`, `x-api-key`) is
+deliberately *not* a preset because it isn't wire-compatible — Claude is reachable via the
+OpenRouter preset (`anthropic/claude-*`) instead. `SettingsModal` drives provider→model→base
+selection; picking a provider auto-fills its base and first model.
+
+Config (`provider` / `key` / `model` / `base`) lives in `localStorage` under the `ib_*` keys and is
+loaded into the reactive `config` at module init; `ib_keys` holds a per-provider key map so
+switching providers doesn't lose the previously entered key. Because calls are browser-direct, CORS
+failures are expected in some deployments; the base URL is user-overridable to allow a proxy.
 
 ### Types & styles
 `src/types.ts` holds all shared interfaces (`IdeaNode`, `GraphLink`, `AppConfig`, result shapes).
