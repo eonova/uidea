@@ -1,10 +1,11 @@
 /**
- * 服务商目录。这些服务都兼容 OpenAI 的 `/chat/completions` 协议
- * （Bearer 认证 + 可选 response_format: json_object），因此可共用
- * 同一套 api/deepseek.ts 调用逻辑。
+ * 服务商目录。多数服务兼容 OpenAI 的 `/chat/completions` 协议
+ * （Bearer 认证 + 可选 response_format: json_object），共用同一套
+ * api/deepseek.ts 调用逻辑。
  *
- * 注意：Anthropic 原生接口（/v1/messages，x-api-key）并不兼容该协议，
- * 故不作为预设；如需 Claude 可通过 OpenRouter 的 anthropic/claude-* 调用。
+ * 例外：Anthropic 原生接口（/v1/messages，x-api-key）不兼容该协议，
+ * 由 api/deepseek.ts 中的 isAnthropic 分支单独处理；如偏好 Bearer 语义，
+ * 也可用 OpenRouter 的 anthropic/claude-* 调用。
  */
 
 export interface ModelOption {
